@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix my-project run build -- --outDir ../dist --emptyOutDir"
+  }
+}

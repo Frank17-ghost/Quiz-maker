@@ -1,0 +1,24 @@
+{
+  "hosting": {
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "my-project/firestore.rules",
+    "indexes": "my-project/firestore.indexes.json"
+  },
+  "functions": {
+    "source": "my-project/functions",
+    "codebase": "default"
+  }
+}

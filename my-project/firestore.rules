@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'createdAt']);
+      allow update: if isOwner(userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+      allow delete: if false;
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /quizzes/{quizId} {
+      allow read, write: if isAdmin();
+
+      match /questions/{questionId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    match /quizAnswerKeys/{quizId}/answers/{questionId} {
+      allow read, write: if false;
+    }
+
+    match /attempts/{attemptId} {
+      allow get: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /results/{resultId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /resultReviews/{resultId} {
+      allow read, write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
